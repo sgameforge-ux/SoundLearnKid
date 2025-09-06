@@ -1,9 +1,12 @@
 import { useState } from "react";
-import { X, RefreshCw, PlayCircle, MessageCircle } from "lucide-react";
-import { AppSettings } from "@shared/schema";
+import { X, RefreshCw, PlayCircle, MessageCircle, Shield, Settings, ArrowLeft } from "lucide-react";
+import { AppSettings, UserProgress } from "@shared/schema";
 import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
+import { Separator } from "@/components/ui/separator";
+import { ParentPasswordModal } from "@/components/parent-password-modal";
+import { ParentManagement } from "@/components/parent-management";
 import { cn } from "@/lib/utils";
 import { translations } from "@/lib/data";
 
@@ -13,6 +16,7 @@ interface SettingsDrawerProps {
   settings: AppSettings;
   onSettingsChange: (settings: AppSettings) => void;
   onResetData: () => void;
+  progress: UserProgress;
 }
 
 export function SettingsDrawer({ 
@@ -20,9 +24,12 @@ export function SettingsDrawer({
   onClose, 
   settings, 
   onSettingsChange,
-  onResetData 
+  onResetData,
+  progress 
 }: SettingsDrawerProps) {
   const [isResetting, setIsResetting] = useState(false);
+  const [showPasswordModal, setShowPasswordModal] = useState(false);
+  const [showParentManagement, setShowParentManagement] = useState(false);
   const t = translations.settings;
 
   const handleLanguageChange = (language: 'ar' | 'en') => {
@@ -61,6 +68,25 @@ export function SettingsDrawer({
     window.open('https://youtube.com/watch?v=tutorial-video', '_blank');
   };
 
+  const handleParentSettingsClick = () => {
+    setShowPasswordModal(true);
+  };
+
+  const handlePasswordSuccess = () => {
+    setShowPasswordModal(false);
+    setShowParentManagement(true);
+  };
+
+  const handleBackFromParentManagement = () => {
+    setShowParentManagement(false);
+  };
+
+  const handleCloseDrawer = () => {
+    setShowParentManagement(false);
+    setShowPasswordModal(false);
+    onClose();
+  };
+
   return (
     <>
       {/* Overlay */}
@@ -82,13 +108,29 @@ export function SettingsDrawer({
         data-testid="settings-drawer"
       >
         <div className="flex items-center justify-between mb-8">
-          <h2 className="text-2xl font-bold text-foreground">
-            {t.title[settings.language]}
-          </h2>
+          <div className="flex items-center gap-3">
+            {showParentManagement && (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={handleBackFromParentManagement}
+                className="p-2 rounded-lg"
+                data-testid="back-from-parent"
+              >
+                <ArrowLeft className="w-5 h-5" />
+              </Button>
+            )}
+            <h2 className="text-2xl font-bold text-foreground">
+              {showParentManagement 
+                ? (settings.language === 'ar' ? 'إدارة ولي الأمر' : 'Parent Management')
+                : t.title[settings.language]
+              }
+            </h2>
+          </div>
           <Button
             variant="ghost"
             size="sm"
-            onClick={onClose}
+            onClick={handleCloseDrawer}
             className="p-2 rounded-lg"
             data-testid="close-drawer"
           >
@@ -96,7 +138,14 @@ export function SettingsDrawer({
           </Button>
         </div>
 
-        <div className="space-y-6">
+        {showParentManagement ? (
+          <ParentManagement
+            settings={settings}
+            progress={progress}
+            onBack={handleBackFromParentManagement}
+          />
+        ) : (
+          <div className="space-y-6">
           {/* Language Toggle */}
           <div className="space-y-3">
             <label className="text-lg font-semibold text-foreground block">
@@ -213,6 +262,31 @@ export function SettingsDrawer({
             </Button>
           </div>
 
+          {/* Parent Settings Section */}
+          <Separator className="my-6" />
+          
+          <div className="space-y-4">
+            <h3 className="text-lg font-semibold text-foreground flex items-center gap-2">
+              <Shield className="w-5 h-5 text-orange-500" />
+              {settings.language === 'ar' ? 'إعدادات ولي الأمر' : 'Parent Settings'}
+            </h3>
+            <p className="text-sm text-muted-foreground">
+              {settings.language === 'ar' 
+                ? 'إدارة البطاقات والألعاب ومتابعة تقدم الطفل'
+                : 'Manage cards, games, and track child progress'
+              }
+            </p>
+            <Button
+              variant="default"
+              onClick={handleParentSettingsClick}
+              className="w-full p-4 font-semibold bg-orange-500 hover:bg-orange-600 text-white"
+              data-testid="parent-settings-access"
+            >
+              <Shield className="w-5 h-5 mr-2" />
+              {settings.language === 'ar' ? 'الدخول إلى إعدادات ولي الأمر' : 'Access Parent Settings'}
+            </Button>
+          </div>
+
           {/* Developer Credit */}
           <div className="text-center pt-4 border-t border-border">
             <p className="text-sm text-muted-foreground">
@@ -223,7 +297,15 @@ export function SettingsDrawer({
             </p>
           </div>
         </div>
+        )}
       </div>
+      
+      <ParentPasswordModal
+        isOpen={showPasswordModal}
+        onClose={() => setShowPasswordModal(false)}
+        onSuccess={handlePasswordSuccess}
+        settings={settings}
+      />
     </>
   );
 }

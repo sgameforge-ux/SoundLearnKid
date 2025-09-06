@@ -259,6 +259,7 @@ export default function Home() {
         settings={settings}
         onSettingsChange={setSettings}
         onResetData={handleResetData}
+        progress={progress}
       />
 
       {/* Header */}
