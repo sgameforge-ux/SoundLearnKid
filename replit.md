@@ -2,7 +2,7 @@
 
 ## Overview
 
-This is a full-stack educational application designed to help users learn Arabic and English vocabulary through interactive cards and PECS (Picture Exchange Communication System) games. The app features a modern, responsive interface with bilingual support (Arabic/English), audio playback capabilities, progress tracking, and gamified learning experiences.
+"علم ابنك بصوتك" (Teach Your Child with Your Voice) is an educational application designed to help children learn Arabic and English vocabulary through interactive cards and PECS (Picture Exchange Communication System) games. The app features a modern, responsive interface with bilingual support (Arabic/English), audio playback capabilities, progress tracking, and gamified learning experiences with separate interfaces for children and parents.
 
 ## User Preferences
 
@@ -26,15 +26,15 @@ Preferred communication style: Simple, everyday language.
 - **Error Handling**: Centralized error middleware with structured error responses
 
 ### Data Storage Solutions
-- **Database**: PostgreSQL with Drizzle ORM for type-safe database operations
-- **Cloud Database**: Neon serverless PostgreSQL for production deployment
-- **Local Storage**: Browser localStorage for client-side data persistence (settings, progress, game state)
-- **Schema Management**: Drizzle Kit for database migrations and schema management
+- **Primary Storage**: Browser localStorage for complete offline functionality
+- **Settings Persistence**: App settings, user progress, game state, and parent preferences
+- **Data Schema**: Zod schemas for type-safe data validation and persistence
+- **Future Scalability**: Architecture ready for database integration and multi-user support
 
-### Authentication and Authorization
-- **Session Management**: PostgreSQL-backed sessions using connect-pg-simple
-- **User Model**: Basic user schema with username and ID fields
-- **Storage Interface**: Abstracted storage layer supporting both in-memory and database implementations
+### Security and Access Control
+- **Parent Protection**: Password-protected parent settings section (default: "1234")
+- **Child Safety**: Simplified child interface with restricted access to administrative features
+- **Mode Switching**: Secure toggle between parent and child interfaces
 
 ### Component Design Patterns
 - **Shared Schema**: Zod schemas for runtime validation and TypeScript type generation
@@ -43,12 +43,26 @@ Preferred communication style: Simple, everyday language.
 - **Internationalization**: Built-in bilingual support with RTL (right-to-left) text for Arabic
 
 ### Key Features
+
+#### Child Interface
 - **Educational Cards**: Interactive vocabulary cards with images, audio, and progress tracking
 - **PECS Games**: Gamified learning experience with scoring and level progression
-- **Progress Tracking**: User statistics including words learned, games played, and streak tracking
-- **Audio System**: Sound playback with volume controls and audio-enabled settings
-- **Settings Management**: User preferences for language, audio, volume, and dark mode
-- **Achievement System**: Structured achievement tracking with Arabic and English descriptions
+- **Child-Friendly Navigation**: Large, colorful buttons with animations and encouraging feedback
+- **Audio Feedback**: Sound playback with visual animations and success indicators
+- **Welcome Flow**: Interactive onboarding for first-time users with language selection
+
+#### Parent Interface (Password Protected)
+- **Card Management**: Add, edit, and delete educational cards
+- **Game Administration**: Manage PECS game questions and settings
+- **Progress Analytics**: Detailed child progress tracking with performance insights
+- **Settings Control**: Complete access to app configuration and data management
+
+#### Shared Features
+- **Bilingual Support**: Seamless Arabic/English switching with RTL/LTR text direction
+- **Progress Tracking**: Comprehensive statistics including words learned, games played, and streak tracking
+- **Audio System**: Volume controls and audio-enabled settings with feedback
+- **Offline Functionality**: Complete app functionality without internet connection
+- **Achievement System**: Structured achievement tracking with bilingual descriptions
 
 ## External Dependencies
 
@@ -64,20 +78,52 @@ Preferred communication style: Simple, everyday language.
 - **Icons**: Lucide React icon library
 - **Utilities**: clsx and tailwind-merge for conditional styling
 
-### Database and Backend
-- **Database**: PostgreSQL via Neon serverless platform
-- **ORM**: Drizzle ORM with Drizzle Kit for migrations
-- **Session Storage**: connect-pg-simple for PostgreSQL session management
-- **Server Framework**: Express.js with middleware for JSON parsing and CORS
+### Backend Architecture
+- **Current Implementation**: Lightweight Express.js server for development
+- **Data Storage**: Client-side localStorage for complete offline functionality
+- **Future Expansion**: Ready for database integration and cloud synchronization
+- **Scalability**: Architecture supports multiple child profiles and cloud backup
 
 ### Data Management
 - **Validation**: Zod for schema validation and type safety
-- **State Management**: TanStack React Query for server state
-- **Storage**: Browser localStorage with custom hooks for persistence
-- **Date Handling**: date-fns for date manipulation and formatting
+- **State Management**: React hooks with localStorage persistence
+- **Custom Hooks**: useLocalStorage for automatic data persistence
+- **Data Integrity**: All settings and progress automatically saved and restored
+- **Export Ready**: Data structure prepared for future cloud synchronization
 
 ### Interactive Components
 - **Carousel**: Embla Carousel for image/content carousels
 - **Command Interface**: cmdk for command palette functionality
 - **Audio**: Native Web Audio API with custom audio management hooks
 - **Routing**: Wouter for lightweight client-side navigation
+
+## Recent Updates and Features
+
+### Enhanced User Experience
+- **Welcome Screen**: Interactive onboarding flow for new users with language selection
+- **Dual Interface Modes**: Child-friendly interface with large, colorful elements and simplified parent mode
+- **Visual Feedback**: Success animations, toast notifications, and audio-visual indicators
+- **Accessibility**: RTL/LTR text direction support with proper Arabic typography
+
+### Security Implementation
+- **Parent Protection**: Settings section protected with password authentication (default: "1234")
+- **Child Safety**: Restricted access prevents children from accessing administrative features
+- **Data Integrity**: All changes properly validated and persistently stored
+
+### Data Persistence Strategy
+- **Complete Offline Functionality**: All app data stored in browser localStorage
+- **Automatic Persistence**: Settings, progress, and game state automatically saved and restored
+- **No Data Loss**: App state maintains across browser sessions and device restarts
+- **Privacy Focused**: No external data transmission required for core functionality
+
+### Future Expansion Opportunities
+- **Analytics Enhancement**: Ready for advanced learning analytics and reporting
+- **Database Integration**: Architecture prepared for cloud storage and synchronization
+- **Multi-Child Support**: Structure supports multiple child profiles and progress tracking
+- **Cloud Backup**: Data format compatible with future cloud synchronization features
+- **Advanced Reporting**: Parent dashboard expandable for detailed learning insights
+
+### Developer Information
+- **Developer**: بجاوي زكرياء (Begaoui Zakaria)
+- **Contact**: WhatsApp +213772021226
+- **Architecture**: Scalable, maintainable, and expansion-ready codebase
