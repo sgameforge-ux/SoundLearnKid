@@ -1,13 +1,16 @@
 import { useState, useEffect } from "react";
-import { Menu, Book, Smile, Clock } from "lucide-react";
+import { Book, Smile, Clock, Heart, Star, Sparkles } from "lucide-react";
 import { AppSettings, UserProgress, GameState } from "@shared/schema";
-import { Button } from "@/components/ui/button";
 import { EducationalCard } from "@/components/educational-card";
 import { SettingsDrawer } from "@/components/settings-drawer";
 import { PECSGame } from "@/components/pecs-game";
 import { ProgressSection } from "@/components/progress-section";
+import { WelcomeScreen } from "@/components/welcome-screen";
+import { ParentModeToggle } from "@/components/parent-mode-toggle";
+import { ChildFriendlyNav } from "@/components/child-friendly-nav";
 import { useLocalStorage } from "@/hooks/use-local-storage";
 import { useAudio } from "@/hooks/use-audio";
+import { useToast } from "@/hooks/use-toast";
 import { educationalCards, categories, translations } from "@/lib/data";
 import { cn } from "@/lib/utils";
 
@@ -41,11 +44,17 @@ export default function Home() {
     totalQuestions: 0,
   });
 
+  // New user flow states
+  const [isFirstTime, setIsFirstTime] = useLocalStorage<boolean>('app-first-time', true);
+  const [isParentMode, setIsParentMode] = useLocalStorage<boolean>('parent-mode', false);
+  const [showSuccessAnimation, setShowSuccessAnimation] = useState<string | null>(null);
+  
   const [activeTab, setActiveTab] = useState<Tab>('cards');
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [playingAudioCard, setPlayingAudioCard] = useState<string | null>(null);
 
   const { isPlaying, playAudio, stopAudio } = useAudio();
+  const { toast } = useToast();
   const t = translations;
 
   // Update document direction and language when settings change
@@ -54,18 +63,40 @@ export default function Home() {
     document.documentElement.lang = settings.language;
   }, [settings.language]);
 
+  // Welcome screen completion
+  const handleWelcomeComplete = () => {
+    setIsFirstTime(false);
+    toast({
+      title: settings.language === 'ar' ? '🎉 مرحباً بك!' : '🎉 Welcome!',
+      description: settings.language === 'ar' 
+        ? 'لنبدأ رحلة التعلم الممتعة!'
+        : "Let's start your fun learning journey!",
+    });
+  };
+
+  // Enhanced audio play with feedback
   const handleAudioPlay = (cardId: string) => {
     if (!settings.audioEnabled) return;
 
     setPlayingAudioCard(cardId);
+    setShowSuccessAnimation(cardId);
     
     // Simulate audio URL - in real app, would get from card data or API
     const audioUrl = `https://example.com/audio/${cardId}.mp3`;
     playAudio(audioUrl, settings);
 
+    // Show success feedback
+    toast({
+      title: settings.language === 'ar' ? '🔊 صوت رائع!' : '🔊 Great sound!',
+      description: settings.language === 'ar' 
+        ? 'استمع وتعلم الكلمة'
+        : 'Listen and learn the word',
+    });
+
     // Reset playing state after simulated duration
     setTimeout(() => {
       setPlayingAudioCard(null);
+      setShowSuccessAnimation(null);
     }, 2000);
   };
 
@@ -91,7 +122,29 @@ export default function Home() {
       totalQuestions: 0,
     });
 
-    alert(settings.language === 'ar' ? 'تم إعادة تعيين البيانات بنجاح' : 'Data reset successfully');
+    toast({
+      title: settings.language === 'ar' ? '✅ تم إعادة التعيين' : '✅ Reset Complete',
+      description: settings.language === 'ar' 
+        ? 'تم مسح جميع البيانات بنجاح'
+        : 'All data has been successfully cleared',
+    });
+  };
+
+  // Enhanced tab change with feedback
+  const handleTabChange = (tab: Tab) => {
+    setActiveTab(tab);
+    if (!isParentMode) {
+      // Show encouraging message for children
+      const messages = {
+        cards: { ar: '📚 دعنا نتعلم كلمات جديدة!', en: '📚 Let\'s learn new words!' },
+        game: { ar: '🎮 وقت اللعب والتعلم!', en: '🎮 Time to play and learn!' },
+        progress: { ar: '🏆 انظر كم تعلمت!', en: '🏆 See how much you\'ve learned!' }
+      };
+      toast({
+        title: messages[tab][settings.language],
+        description: '',
+      });
+    }
   };
 
   const renderTabContent = () => {
@@ -109,21 +162,50 @@ export default function Home() {
 
               return (
                 <section key={category.id} className="space-y-4">
-                  <h2 className="text-2xl font-bold text-foreground flex items-center gap-3">
-                    <div className={`w-8 h-8 ${category.color} rounded-lg flex items-center justify-center`}>
-                      <IconComponent className="w-5 h-5 text-white" />
+                  <h2 className={cn(
+                    "text-2xl font-bold text-foreground flex items-center gap-3 transition-all",
+                    !isParentMode && "text-3xl"
+                  )}>
+                    <div className={cn(
+                      `w-8 h-8 ${category.color} rounded-lg flex items-center justify-center transition-all`,
+                      !isParentMode && "w-10 h-10 shadow-lg"
+                    )}>
+                      <IconComponent className={cn(
+                        "w-5 h-5 text-white",
+                        !isParentMode && "w-6 h-6"
+                      )} />
                     </div>
                     {category.name[settings.language]}
+                    {!isParentMode && (
+                      <Sparkles className="w-5 h-5 text-yellow-500 animate-pulse" />
+                    )}
                   </h2>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                  <div className={cn(
+                    "grid gap-6 transition-all",
+                    isParentMode 
+                      ? "grid-cols-1 sm:grid-cols-2 lg:grid-cols-3"
+                      : "grid-cols-1 sm:grid-cols-2 gap-8"
+                  )}>
                     {categoryCards.map((card) => (
-                      <EducationalCard
+                      <div
                         key={card.id}
-                        card={card}
-                        settings={settings}
-                        onAudioPlay={handleAudioPlay}
-                        isAudioPlaying={playingAudioCard === card.id && isPlaying}
-                      />
+                        className={cn(
+                          "transition-all duration-300 relative",
+                          showSuccessAnimation === card.id && "scale-105 animate-pulse"
+                        )}
+                      >
+                        <EducationalCard
+                          card={card}
+                          settings={settings}
+                          onAudioPlay={handleAudioPlay}
+                          isAudioPlaying={playingAudioCard === card.id && isPlaying}
+                        />
+                        {showSuccessAnimation === card.id && (
+                          <div className="absolute top-2 right-2">
+                            <Heart className="w-6 h-6 text-red-500 animate-bounce" />
+                          </div>
+                        )}
+                      </div>
                     ))}
                   </div>
                 </section>
@@ -155,8 +237,22 @@ export default function Home() {
     }
   };
 
+  // Show welcome screen for first-time users
+  if (isFirstTime) {
+    return (
+      <WelcomeScreen
+        settings={settings}
+        onComplete={handleWelcomeComplete}
+        onLanguageChange={(language) => setSettings({ ...settings, language })}
+      />
+    );
+  }
+
   return (
-    <div className="min-h-screen" data-testid="home-page">
+    <div className={cn(
+      "min-h-screen transition-all duration-300",
+      !isParentMode && "bg-gradient-to-br from-primary/5 via-accent/5 to-secondary/5"
+    )} data-testid="home-page">
       <SettingsDrawer
         isOpen={isSettingsOpen}
         onClose={() => setIsSettingsOpen(false)}
@@ -169,58 +265,61 @@ export default function Home() {
       <header className="bg-card shadow-sm border-b border-border px-4 py-4">
         <div className="max-w-4xl mx-auto flex items-center justify-between">
           <div className="flex items-center gap-4">
-            <Button
-              variant="default"
-              size="lg"
-              onClick={() => setIsSettingsOpen(true)}
-              className="p-3 rounded-xl"
-              data-testid="menu-btn"
-            >
-              <Menu className="w-6 h-6" />
-            </Button>
-            <div>
-              <h1 className="text-2xl font-bold text-foreground">
+            <div className={cn(
+              "transition-all duration-300",
+              !isParentMode && "scale-110"
+            )}>
+              <h1 className={cn(
+                "font-bold text-foreground transition-all",
+                isParentMode ? "text-2xl" : "text-3xl"
+              )}>
                 {t.app.title[settings.language]}
               </h1>
-              <p className="text-sm text-muted-foreground">
+              <p className={cn(
+                "text-muted-foreground transition-all",
+                isParentMode ? "text-sm" : "text-base"
+              )}>
                 {t.app.subtitle[settings.language]}
               </p>
             </div>
           </div>
+          
           <div className="flex items-center gap-3">
             {/* Child Profile Placeholder */}
-            <div className="w-12 h-12 bg-secondary rounded-full flex items-center justify-center">
-              <div className="w-6 h-6 bg-secondary-foreground rounded-full"></div>
+            <div className={cn(
+              "bg-secondary rounded-full flex items-center justify-center transition-all",
+              isParentMode ? "w-12 h-12" : "w-16 h-16 shadow-lg"
+            )}>
+              <div className={cn(
+                "bg-secondary-foreground rounded-full transition-all",
+                isParentMode ? "w-6 h-6" : "w-8 h-8"
+              )}></div>
             </div>
+            
+            {/* Parent Mode Toggle */}
+            <ParentModeToggle
+              settings={settings}
+              isParentMode={isParentMode}
+              onParentModeChange={setIsParentMode}
+              onSettingsOpen={() => setIsSettingsOpen(true)}
+            />
           </div>
         </div>
       </header>
 
-      {/* Navigation Tabs */}
-      <nav className="bg-card border-b border-border px-4">
-        <div className="max-w-4xl mx-auto">
-          <div className="flex space-x-reverse space-x-8">
-            {(['cards', 'game', 'progress'] as const).map((tab) => (
-              <button
-                key={tab}
-                onClick={() => setActiveTab(tab)}
-                className={cn(
-                  "py-4 px-2 border-b-2 font-semibold transition-colors",
-                  activeTab === tab
-                    ? "border-primary text-primary"
-                    : "border-transparent text-muted-foreground hover:text-foreground"
-                )}
-                data-testid={`tab-${tab}`}
-              >
-                {t.navigation[tab][settings.language]}
-              </button>
-            ))}
-          </div>
-        </div>
-      </nav>
+      {/* Enhanced Navigation */}
+      <ChildFriendlyNav
+        activeTab={activeTab}
+        onTabChange={handleTabChange}
+        settings={settings}
+        isParentMode={isParentMode}
+      />
 
       {/* Main Content */}
-      <main className="max-w-4xl mx-auto p-6">
+      <main className={cn(
+        "max-w-4xl mx-auto transition-all",
+        isParentMode ? "p-6" : "p-8"
+      )}>
         {renderTabContent()}
       </main>
     </div>
