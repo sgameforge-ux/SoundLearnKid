@@ -288,9 +288,12 @@ export default function Home() {
           <div className="flex items-center gap-3">
             {/* Child Profile Placeholder */}
             <div className={cn(
-              "bg-secondary rounded-full flex items-center justify-center transition-all",
+              "bg-secondary rounded-full flex items-center justify-center transition-all cursor-pointer hover:scale-105",
               isParentMode ? "w-12 h-12" : "w-16 h-16 shadow-lg"
-            )}>
+            )}
+            onClick={() => setIsSettingsOpen(true)}
+            data-testid="menu-btn"
+            >
               <div className={cn(
                 "bg-secondary-foreground rounded-full transition-all",
                 isParentMode ? "w-6 h-6" : "w-8 h-8"
